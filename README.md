@@ -37,8 +37,8 @@ Override the barrier with a resource pack:
 
 - **Texture:** `assets/minecraft/textures/block/barrier.png`
 - **Model:** `assets/minecraft/models/block/barrier.json`
-- **Connected-texture tiles:** `assets/minecraft/optifine/ctm/barrier/0.png` … `4.png` and
-  `barrier.properties` (OptiFine `ctm_compact` format, read by Continuity)
+- **Connected-texture tiles:** `assets/minecraft/optifine/ctm/barrier/0.png` … `46.png` and
+  `barrier.properties` (OptiFine `ctm` format, read by Continuity)
 
 ## Credits
 
