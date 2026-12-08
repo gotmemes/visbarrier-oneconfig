@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(ParticleEngine.class)
 public interface ParticleEngineAccessor {
 
-    @Accessor("particles")
-    Map<ParticleRenderType, ParticleGroup<?>> visbarrierTest$particles();
+  @Accessor("particles")
+  Map<ParticleRenderType, ParticleGroup<?>> visbarrierTest$particles();
 }

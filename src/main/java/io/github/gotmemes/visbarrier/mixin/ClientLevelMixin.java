@@ -17,10 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
 
-    @Inject(method = "getMarkerParticleTarget", at = @At("RETURN"), cancellable = true)
-    private void visbarrier$noBarrierMarkersWhileVisible(CallbackInfoReturnable<Block> cir) {
-        if (VisbarrierState.barriersVisible() && cir.getReturnValue() == Blocks.BARRIER) {
-            cir.setReturnValue(null);
-        }
+  @Inject(method = "getMarkerParticleTarget", at = @At("RETURN"), cancellable = true)
+  private void visbarrier$noBarrierMarkersWhileVisible(CallbackInfoReturnable<Block> cir) {
+    if (VisbarrierState.barriersVisible() && cir.getReturnValue() == Blocks.BARRIER) {
+      cir.setReturnValue(null);
     }
+  }
 }

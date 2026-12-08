@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class MinecraftFrameTimeMixin {
 
-    @Shadow
-    public abstract long getFrameTimeNs();
+  @Shadow
+  public abstract long getFrameTimeNs();
 
-    @Inject(method = "renderFrame", at = @At("RETURN"))
-    private void visbarrierTest$recordFrame(boolean advanceGameTime, CallbackInfo ci) {
-        RenderCounters.recordFrame(this.getFrameTimeNs());
-    }
+  @Inject(method = "renderFrame", at = @At("RETURN"))
+  private void visbarrierTest$recordFrame(boolean advanceGameTime, CallbackInfo ci) {
+    RenderCounters.recordFrame(this.getFrameTimeNs());
+  }
 }

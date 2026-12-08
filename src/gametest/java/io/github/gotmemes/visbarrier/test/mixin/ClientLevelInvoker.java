@@ -9,6 +9,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(ClientLevel.class)
 public interface ClientLevelInvoker {
 
-    @Invoker("getMarkerParticleTarget")
-    Block visbarrierTest$getMarkerParticleTarget();
+  @Invoker("getMarkerParticleTarget")
+  Block visbarrierTest$getMarkerParticleTarget();
 }

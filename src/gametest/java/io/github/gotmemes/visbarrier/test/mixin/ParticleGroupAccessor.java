@@ -9,6 +9,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(ParticleGroup.class)
 public interface ParticleGroupAccessor {
 
-    @Accessor("particles")
-    Queue<?> visbarrierTest$particles();
+  @Accessor("particles")
+  Queue<?> visbarrierTest$particles();
 }

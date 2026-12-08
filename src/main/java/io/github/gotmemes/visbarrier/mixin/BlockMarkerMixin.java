@@ -15,32 +15,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Barrier marker particles that already exist when barriers become visible expire on their next
- * tick, as in 1.8.9 ({@code particleMaxAge = Integer.MIN_VALUE}). {@link ClientLevelMixin} stops new
- * ones from spawning; without this, markers spawned just before the toggle would float over the
+ * tick, as in 1.8.9 ({@code particleMaxAge = Integer.MIN_VALUE}). {@link ClientLevelMixin} stops
+ * new ones from spawning; without this, markers spawned just before the toggle would float over the
  * rendered barriers for up to 4 seconds.
  */
 @Mixin(BlockMarker.class)
 public abstract class BlockMarkerMixin extends SingleQuadParticle {
 
-    @Unique
-    private boolean visbarrier$barrierMarker;
+  @Unique private boolean visbarrier$barrierMarker;
 
-    private BlockMarkerMixin(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite) {
-        super(level, x, y, z, sprite);
-    }
+  private BlockMarkerMixin(
+      ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite) {
+    super(level, x, y, z, sprite);
+  }
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void visbarrier$rememberBlock(ClientLevel level, double x, double y, double z, BlockState state, CallbackInfo ci) {
-        this.visbarrier$barrierMarker = state.is(Blocks.BARRIER);
-    }
+  @Inject(method = "<init>", at = @At("TAIL"))
+  private void visbarrier$rememberBlock(
+      ClientLevel level, double x, double y, double z, BlockState state, CallbackInfo ci) {
+    this.visbarrier$barrierMarker = state.is(Blocks.BARRIER);
+  }
 
-    /** BlockMarker does not declare tick(), so this is added to it as an override. */
-    @Override
-    public void tick() {
-        if (this.visbarrier$barrierMarker && VisbarrierState.barriersVisible()) {
-            this.remove();
-            return;
-        }
-        super.tick();
+  /** BlockMarker does not declare tick(), so this is added to it as an override. */
+  @Override
+  public void tick() {
+    if (this.visbarrier$barrierMarker && VisbarrierState.barriersVisible()) {
+      this.remove();
+      return;
     }
+    super.tick();
+  }
 }

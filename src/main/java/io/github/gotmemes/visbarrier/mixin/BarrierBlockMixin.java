@@ -19,29 +19,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>{@code BlockStateBase.getRenderShape()} calls straight through to the block every time (it is
  * not cached), so the new value takes effect on the next compile of each section; that is what
- * {@link io.github.gotmemes.visbarrier.render.BarrierRefresher} schedules.</p>
+ * {@link io.github.gotmemes.visbarrier.render.BarrierRefresher} schedules.
  */
 @Mixin(BarrierBlock.class)
 public abstract class BarrierBlockMixin extends Block {
 
-    private BarrierBlockMixin(BlockBehaviour.Properties properties) {
-        super(properties);
-    }
+  private BarrierBlockMixin(BlockBehaviour.Properties properties) {
+    super(properties);
+  }
 
-    @Inject(method = "getRenderShape", at = @At("RETURN"), cancellable = true)
-    private void visbarrier$renderWhenVisible(BlockState state, CallbackInfoReturnable<RenderShape> cir) {
-        if (VisbarrierState.barriersVisible()) {
-            cir.setReturnValue(RenderShape.MODEL);
-        }
+  @Inject(method = "getRenderShape", at = @At("RETURN"), cancellable = true)
+  private void visbarrier$renderWhenVisible(
+      BlockState state, CallbackInfoReturnable<RenderShape> cir) {
+    if (VisbarrierState.barriersVisible()) {
+      cir.setReturnValue(RenderShape.MODEL);
     }
+  }
 
-    /**
-     * Barriers are {@code noOcclusion}, so {@code Block.shouldRenderFace} would draw every face
-     * between two barriers; this is the only check that can cull them. BarrierBlock does not
-     * declare skipRendering, so this is added to it as an override.
-     */
-    @Override
-    protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction) {
-        return neighborState.is(Blocks.BARRIER) || super.skipRendering(state, neighborState, direction);
-    }
+  /**
+   * Barriers are {@code noOcclusion}, so {@code Block.shouldRenderFace} would draw every face
+   * between two barriers; this is the only check that can cull them. BarrierBlock does not declare
+   * skipRendering, so this is added to it as an override.
+   */
+  @Override
+  protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction) {
+    return neighborState.is(Blocks.BARRIER) || super.skipRendering(state, neighborState, direction);
+  }
 }
