@@ -1,47 +1,43 @@
+import com.diffplug.spotless.LineEnding
+
 // Minecraft 26.x ships unobfuscated with Mojang names. The `net.fabricmc.fabric-loom` plugin
 // (not `fabric-loom` / `fabric-loom-remap`) does no remapping: there is no `mappings` line,
 // dependencies are plain `implementation`, and the shipped artifact is `jar`, not `remapJar`.
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.17.21"
+    alias(libs.plugins.loom)
+    alias(libs.plugins.spotless)
 }
 
-val modName: String = providers.gradleProperty("mod_name").get()
-val minecraftVersion: String = providers.gradleProperty("minecraft_version").get()
-val loaderVersion: String = providers.gradleProperty("fabric_loader_version").get()
-val fabricApiVersion: String = providers.gradleProperty("fabric_api_version").get()
-val oneConfigVersion: String = providers.gradleProperty("oneconfig_version").get()
-val javaVersion: Int = providers.gradleProperty("java_version").get().toInt()
+val modId = property("mod_id") as String
+val modName = property("mod_name") as String
+val javaVersion = (property("java_version") as String).toInt()
+val minecraftVersion = libs.versions.minecraft.get()
 
-version = providers.gradleProperty("mod_version").get()
-group = providers.gradleProperty("maven_group").get()
-
-base {
-    archivesName = modName
-}
+base { archivesName = modName }
 
 repositories {
     mavenCentral()
     google() // androidx artifacts pulled in by OneConfig's Compose UI
     maven("https://repo.polyfrost.org/releases") { name = "Polyfrost" }
-    // OneConfig's transitive runtime deps:
-    maven("https://maven.terraformersmc.com/releases/") { name = "TerraformersMC" } // modmenu
-    maven("https://repo.hypixel.net/repository/Hypixel/") { name = "Hypixel" } // net.hypixel:mod-api
-    exclusiveContent {
-        forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
-        filter { includeGroup("maven.modrinth") }
+    // OneConfig's transitive runtime deps
+    maven("https://maven.terraformersmc.com/releases") {
+        content { includeGroup("com.terraformersmc") }
     }
-    maven("https://maven.bawnorton.com/releases") { name = "Bawnorton" } // mixinsquared
-    maven("https://jitpack.io") { name = "JitPack" }
+    maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:$minecraftVersion")
-    implementation("net.fabricmc:fabric-loader:$loaderVersion")
-    implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    "minecraft"("com.mojang:minecraft:$minecraftVersion")
+    implementation("net.fabricmc:fabric-loader:${libs.versions.fabric.loader.get()}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${libs.versions.fabric.api.get()}")
 
     // OneConfig is a standalone mod that players install themselves; never `include` it.
     // Its Gradle module metadata brings Fabric Language Kotlin, Compose and its API modules.
-    implementation("org.polyfrost.oneconfig:$minecraftVersion-fabric:$oneConfigVersion")
+    implementation(
+        "org.polyfrost.oneconfig:$minecraftVersion-fabric:${libs.versions.oneconfig.get()}"
+    ) {
+        exclude(group = "maven.modrinth", module = "hypixel-mod-api")
+    }
 }
 
 java {
@@ -54,27 +50,36 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+tasks.named<Jar>("sourcesJar") { destinationDirectory = layout.buildDirectory.dir("libs/sources") }
+
 tasks.processResources {
-    val props = mapOf(
-        "version" to project.version,
-        "minecraft_version" to minecraftVersion,
-        "loader_version" to loaderVersion,
-        "oneconfig_version" to oneConfigVersion,
-        "java_version" to javaVersion,
-    )
+    val props =
+        mapOf(
+            "version" to project.version,
+            "minecraft_version" to minecraftVersion,
+            "loader_version" to libs.versions.fabric.loader.get(),
+            "oneconfig_version" to libs.versions.oneconfig.get(),
+            "java_version" to javaVersion,
+        )
     inputs.properties(props)
     filesMatching("fabric.mod.json") { expand(props) }
 }
 
+tasks.jar {
+    val projectName = project.name
+    inputs.property("projectName", projectName)
+    from("LICENSE") { rename { "${it}_$projectName" } }
+}
+
 // Client game test: builds barrier structures, toggles visibility and checks that only the barrier
-// sections are re-meshed (no allChanged, no holes), that the CTM model picks the right tiles, and
-// that the key and commands work. Screenshots land in build/run/clientGameTest/screenshots/.
+// sections are re-meshed (no allChanged, no holes), and that the key, commands and settings work.
+// Screenshots land in build/run/clientGameTest/screenshots/.
 //   ./gradlew runClientGameTest                    (OpenGL)
 //   ./gradlew runClientGameTest -Pbackend=vulkan   (Vulkan)
 fabricApi {
     configureTests {
         createSourceSet = true
-        modId = "visbarrier-gametest"
+        modId = "$modId-gametest"
         enableGameTests = false
         enableClientGameTests = true
         eula = true
@@ -82,19 +87,35 @@ fabricApi {
     }
 }
 
-val gameTestBackend: String = providers.gradleProperty("backend").getOrElse("opengl")
-tasks.named("runClientGameTest") {
-    doFirst {
-        layout.projectDirectory.dir("build/run/clientGameTest/screenshots").asFile.deleteRecursively()
+// --graphicsBackend forces the backend; Minecraft resets an options.txt preference of "vulkan"
+// back to default at startup, so the options file is not enough. fabric.noGui makes a failed test
+// exit with a report instead of opening Fabric's error window, which has to be closed by hand.
+val gameTestBackend = providers.gradleProperty("backend").getOrElse("opengl")
+
+loom.runs
+    .matching { it.name == "clientGameTest" }
+    .configureEach {
+        systemProperties.put("fabric.noGui", "true")
+        programArguments.addAll("--graphicsBackend", gameTestBackend)
     }
+
+tasks.named("runClientGameTest") {
+    val screenshots = layout.buildDirectory.dir("run/clientGameTest/screenshots")
+    doFirst { screenshots.get().asFile.deleteRecursively() }
 }
 
-loom {
-    runs {
-        // `--graphicsBackend` forces the backend; Minecraft resets an options.txt preference of
-        // "vulkan" back to default at startup, so the options file is not enough.
-        matching { it.name == "clientGameTest" }.configureEach {
-            programArgs("--graphicsBackend", gameTestBackend)
-        }
+// With the configuration cache on, a formatter running while clean deletes files intermittently
+// loses its own classes (NoClassDefFoundError inside ktfmt).
+tasks.matching { it.name.startsWith("spotless") }.configureEach { mustRunAfter("clean") }
+
+spotless {
+    lineEndings = LineEnding.UNIX
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(100) }
+    }
+    java {
+        target("src/**/*.java")
+        googleJavaFormat(libs.versions.google.java.format.get())
     }
 }

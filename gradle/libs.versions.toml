@@ -1,0 +1,13 @@
+[versions]
+minecraft = "26.3"
+fabric-loader = "0.20.1"
+fabric-api = "0.168.0+26.3"
+oneconfig = "1.11.1"
+loom = "1.19-SNAPSHOT"
+spotless = "8.12.0"
+ktfmt = "0.64"
+google-java-format = "2.0.0"
+
+[plugins]
+loom = { id = "net.fabricmc.fabric-loom", version.ref = "loom" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

@@ -1,0 +1,6 @@
+# LF everywhere, including Windows checkouts, so the formatter sees the same bytes on every machine
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.ttf binary
