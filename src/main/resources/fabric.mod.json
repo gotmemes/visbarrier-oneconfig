@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "visbarrier",
+  "version": "${version}",
+  "name": "Visbarrier",
+  "description": "Toggle barrier block visibility (B) with connected textures. Only the sections that contain barriers are re-meshed, nearest first, so the world never reloads.",
+  "authors": ["gotmemes"],
+  "contact": {
+    "sources": "https://github.com/gotmemes/visbarrier"
+  },
+  "license": "MIT",
+  "icon": "assets/visbarrier/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.gotmemes.visbarrier.VisbarrierClient"]
+  },
+  "mixins": ["visbarrier.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "oneconfig": ">=${oneconfig_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  }
+}

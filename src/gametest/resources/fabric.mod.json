@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "visbarrier-gametest",
+  "version": "1.0.0",
+  "name": "Visbarrier Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["io.github.gotmemes.visbarrier.test.VisbarrierClientGameTest"]
+  },
+  "mixins": ["visbarrier-gametest.mixins.json"],
+  "depends": {
+    "visbarrier": "*"
+  }
+}

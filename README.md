@@ -1,0 +1,44 @@
+# Visbarrier for Minecraft 26.3 (Fabric)
+
+Toggle barrier block visibility with connected textures. This is the Minecraft 26.3 version of
+[Visbarrier](https://github.com/gotmemes/visbarrier).
+
+Requires [Fabric API](https://modrinth.com/mod/fabric-api) and
+[OneConfig](https://modrinth.com/mod/oneconfig).
+
+## Features
+
+- **Keybind toggle:** press `B` to show or hide every barrier in render distance. Rebind it in
+  OneConfig → Visbarrier. Barriers always start hidden when you launch the game.
+- **Connected textures:** adjacent barriers join into one bordered shape.
+- **No world reload:** toggling re-meshes only the chunk sections that contain barriers, nearest
+  first. The rest of the world never blinks or fades back in.
+- **Toggle notification:** `[Visbarrier] Barrier visibility: ON/OFF` above the hotbar, which you
+  can turn off.
+- **Clean view:** barrier marker particles (creative, holding a barrier) are hidden while barriers
+  are visible.
+
+## Commands
+
+| Command | Alias | Effect |
+|---|---|---|
+| `/visbarrier` | | Toggle barrier visibility |
+| `/visbarrier connect` | `/visbarrier ct` | Toggle connected textures |
+| `/visbarrier notify` | `/visbarrier n` | Toggle keybind notifications |
+| `/visbarrier config` | | Open the settings page |
+
+## Customization
+
+Override the barrier with a resource pack:
+
+- **Texture:** `assets/minecraft/textures/block/barrier.png`
+- **Model:** `assets/minecraft/models/block/barrier.json`
+- **Connected-texture tiles:** `assets/visbarrier/textures/block/ctm/0.png` … `4.png`
+
+If a resource pack provides its own barrier texture or model, connected textures are turned off so
+the pack renders as intended.
+
+## Credits
+
+Visbarrier v2 was originally forked from
+[Diabet/olvend's barrier mod](https://github.com/olvend/VisibleBarriers) (MIT License).
