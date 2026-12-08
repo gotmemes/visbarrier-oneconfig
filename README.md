@@ -7,6 +7,8 @@ Requires [Fabric API](https://modrinth.com/mod/fabric-api) and
 [OneConfig](https://modrinth.com/mod/oneconfig).
 
 Recommended: [Continuity](https://modrinth.com/mod/continuity), for connected textures.
+With Sodium, use 0.9.4 or newer: on 0.9.2, "Use Block Face Culling" hides some connected barriers
+from certain angles.
 
 ## Features
 
@@ -37,8 +39,8 @@ Override the barrier with a resource pack:
 
 - **Texture:** `assets/minecraft/textures/block/barrier.png`
 - **Model:** `assets/minecraft/models/block/barrier.json`
-- **Connected-texture tiles:** `assets/minecraft/optifine/ctm/barrier/0.png` … `46.png` and
-  `barrier.properties` (OptiFine `ctm` format, read by Continuity)
+- **Connected-texture tiles:** `assets/minecraft/optifine/ctm/barrier/0.png` … `4.png` and
+  `barrier.properties` (OptiFine `ctm_compact` format, read by Continuity)
 
 ## Credits
 
