@@ -10,7 +10,6 @@ import net.minecraft.network.chat.MutableComponent;
 public final class Messages {
 
   public static final String BARRIER_VISIBILITY = "message.visbarrier.barriervisibility";
-  public static final String CONNECTED_TEXTURES = "message.visbarrier.connectedtextures";
   public static final String KEYBIND_NOTIFICATIONS = "message.visbarrier.keybindnotifications";
 
   private Messages() {}

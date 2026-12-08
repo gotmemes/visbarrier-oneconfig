@@ -1,6 +1,5 @@
 package io.github.gotmemes.visbarrier.render;
 
-import io.github.gotmemes.visbarrier.VisbarrierState;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.function.Predicate;
@@ -58,13 +57,6 @@ public final class BarrierRefresher {
    */
   public static void request() {
     scanRequested = true;
-  }
-
-  /** For changes that only alter how visible barriers look (connected textures). */
-  public static void requestIfVisible() {
-    if (VisbarrierState.barriersVisible()) {
-      request();
-    }
   }
 
   /** True when there is nothing left to hand to vanilla (vanilla may still be compiling). */

@@ -3,7 +3,7 @@
   "id": "visbarrier",
   "version": "${version}",
   "name": "Visbarrier",
-  "description": "Toggle barrier block visibility (B) with connected textures. Only the sections that contain barriers are re-meshed, nearest first, so the world never reloads.",
+  "description": "Toggle barrier block visibility (B), with connected textures when Continuity is installed. Only the sections that contain barriers are re-meshed, nearest first, so the world never reloads.",
   "authors": ["gotmemes"],
   "contact": {
     "sources": "https://github.com/gotmemes/visbarrier"
@@ -21,5 +21,8 @@
     "oneconfig": ">=${oneconfig_version}",
     "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}"
+  },
+  "recommends": {
+    "continuity": "*"
   }
 }

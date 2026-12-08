@@ -3,9 +3,6 @@ package io.github.gotmemes.visbarrier.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gotmemes.visbarrier.VisbarrierState;
 import io.github.gotmemes.visbarrier.config.VisbarrierConfig;
-import io.github.gotmemes.visbarrier.ctm.BarrierCtmModel;
-import io.github.gotmemes.visbarrier.ctm.BarrierModelPlugin;
-import io.github.gotmemes.visbarrier.ctm.CtmMath;
 import io.github.gotmemes.visbarrier.render.BarrierRefresher;
 import io.github.gotmemes.visbarrier.test.mixin.ClientLevelInvoker;
 import io.github.gotmemes.visbarrier.test.mixin.ParticleEngineAccessor;
@@ -13,14 +10,8 @@ import io.github.gotmemes.visbarrier.test.mixin.ParticleGroupAccessor;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -33,20 +24,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.particle.BlockMarker;
 import net.minecraft.client.particle.ParticleGroup;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
-import net.minecraft.world.level.block.BarrierBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,13 +47,13 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>Toggling re-meshes exactly the barrier sections: no full invalidation, no compiled section
  *       ever drops back to UNCOMPILED (a hole), and every other section keeps its mesh object.
- *   <li>The CTM model picks the 1.8.9 tile for every quadrant of a wall, an L corner and an
- *       isolated barrier, and faces between barriers are culled.
- *   <li>Key B, {@code /visbarrier}, {@code ct}, {@code n} and {@code config} work, and holding a
- *       barrier in creative spawns no marker particles while barriers are visible.
+ *   <li>Shown barriers use the bundled bordered texture, and faces between barriers are culled.
+ *       Connected textures come from Continuity, which the test does not load.
+ *   <li>Key B, {@code /visbarrier}, {@code n} and {@code config} work, and holding a barrier in
+ *       creative spawns no marker particles while barriers are visible.
  * </ul>
  *
- * Screenshots (build/run/clientGameTest/screenshots/) are for judging the CTM look by eye.
+ * Screenshots (build/run/clientGameTest/screenshots/) are for judging the look by eye.
  */
 public final class VisbarrierClientGameTest implements FabricClientGameTest {
 
@@ -118,14 +105,11 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
         if (VisbarrierState.barriersVisible()) {
           throw new AssertionError("Barriers must start hidden");
         }
-        if (!VisbarrierConfig.connectedTextures) {
-          throw new AssertionError("Connected textures should default to on (stale run config?)");
-        }
       });
       expectBarrierSectionsShown(context, false, "start");
       LOGGER.info("00_hidden -> {}", context.takeScreenshot("00_hidden"));
 
-      toggleSmoothly(context, () -> VisbarrierState.setVisible(true), true, "01_visible_ctm");
+      toggleSmoothly(context, () -> VisbarrierState.setVisible(true), true, "01_visible");
       int scanned = context.computeOnClient(mc -> BarrierRefresher.lastScanSections());
       if (scanned != BARRIER_SECTIONS.size()) {
         throw new AssertionError(
@@ -135,97 +119,14 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
                 + scanned);
       }
 
-      checkCtmModel(context);
+      checkBarrierModel(context);
 
       toggleSmoothly(context, () -> VisbarrierState.setVisible(false), false, "02_hidden_again");
 
       checkMarkerParticles(singleplayer, context);
       checkKeybindAndCommands(context);
       checkLargeStructure(singleplayer, context);
-      checkResourcePackBypass(context);
     }
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // Resource pack bypass
-  // ---------------------------------------------------------------------------------------------
-
-  private static final String TEST_PACK = "visbarrier-test-pack";
-
-  /**
-   * A resource pack that brings its own {@code textures/block/barrier.png} turns CTM off (1.8.9
-   * behaviour), so the pack's texture shows on a plain cube. Removing the pack turns CTM back on.
-   * The pack's texture is a byte copy of ours: only where it comes from matters.
-   */
-  private static void checkResourcePackBypass(ClientGameTestContext context) {
-    Path pack =
-        context.computeOnClient(mc -> {
-          Path dir = mc.getResourcePackDirectory().resolve(TEST_PACK);
-          Path texture = dir.resolve("assets/minecraft/textures/block/barrier.png");
-          try (InputStream in =
-              mc.getResourceManager()
-                  .open(Identifier.withDefaultNamespace("textures/block/barrier.png"))) {
-            Files.createDirectories(texture.getParent());
-            Files.writeString(
-                dir.resolve("pack.mcmeta"),
-                "{\"pack\":{\"description\":\"Visbarrier game test\",\"min_format\":97,\"max_format\":97}}");
-            Files.write(texture, in.readAllBytes());
-          } catch (IOException e) {
-            throw new UncheckedIOException(e);
-          }
-          return dir;
-        });
-
-    reloadWithPack(context, true);
-    context.runOnClient(mc -> {
-      BlockStateModel model = model(mc, Blocks.BARRIER.defaultBlockState());
-      LOGGER.info(
-          "with {}: ctmActive={}, model={}",
-          TEST_PACK,
-          BarrierModelPlugin.isCtmActive(),
-          model.getClass().getSimpleName());
-      if (BarrierModelPlugin.isCtmActive() || model instanceof BarrierCtmModel) {
-        throw new AssertionError(
-            "A resource pack barrier texture should turn connected textures off");
-      }
-    });
-
-    reloadWithPack(context, false);
-    context.runOnClient(mc -> {
-      if (!BarrierModelPlugin.isCtmActive()
-          || !(model(mc, Blocks.BARRIER.defaultBlockState()) instanceof BarrierCtmModel)) {
-        throw new AssertionError(
-            "Connected textures should come back once the resource pack is removed");
-      }
-      LOGGER.info("without {}: connected textures back on", TEST_PACK);
-    });
-    try (var files = Files.walk(pack)) {
-      files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  private static void reloadWithPack(ClientGameTestContext context, boolean enabled) {
-    String id = "file/" + TEST_PACK;
-    AtomicReference<CompletableFuture<Void>> reload = new AtomicReference<>();
-    context.runOnClient(mc -> {
-      PackRepository repository = mc.getResourcePackRepository();
-      repository.reload();
-      boolean changed = enabled ? repository.addPack(id) : repository.removePack(id);
-      if (!changed) {
-        throw new AssertionError(
-            "Could not "
-                + (enabled ? "enable" : "disable")
-                + " "
-                + id
-                + "; available: "
-                + repository.getAvailableIds());
-      }
-      reload.set(mc.reloadResourcePacks());
-    });
-    context.waitFor(mc -> reload.get().isDone() && mc.gui.overlay() == null, 600);
-    context.waitTicks(10);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -550,38 +451,13 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // CTM model
+  // Barrier model
   // ---------------------------------------------------------------------------------------------
 
-  /**
-   * Emits single faces of real barriers into a mesh and reads each quadrant's tile back through the
-   * blocks atlas. Expected tiles follow 1.8.9: WEST faces have U+ = south (+z), V+ = down.
-   */
-  private static void checkCtmModel(ClientGameTestContext context) {
+  /** One whole-face quad per side of an isolated barrier, all on the bundled barrier sprite. */
+  private static void checkBarrierModel(ClientGameTestContext context) {
     context.runOnClient(mc -> {
-      if (!BarrierModelPlugin.isCtmActive()) {
-        throw new AssertionError("The CTM model should be active with the bundled barrier texture");
-      }
       BlockState barrier = Blocks.BARRIER.defaultBlockState();
-      for (BlockState state : List.of(barrier, barrier.setValue(BarrierBlock.WATERLOGGED, true))) {
-        if (!(model(mc, state) instanceof BarrierCtmModel)) {
-          throw new AssertionError(state + " is not using BarrierCtmModel: " + model(mc, state));
-        }
-      }
-
-      int full = CtmMath.TILE_FULL, iso = CtmMath.TILE_ISOLATED, vert = CtmMath.TILE_VERTICAL;
-      int horiz = CtmMath.TILE_HORIZONTAL, corner = CtmMath.TILE_CORNER;
-      // Uniform faces are one whole-tile quad; mixed faces are 4 quadrant quads (TL, TR, BL, BR).
-      expectTiles(mc, WALL_CENTRE, Direction.WEST, List.of(full));
-      expectTiles(mc, WALL_TOP_LEFT, Direction.WEST, List.of(iso, horiz, vert, full));
-      expectTiles(mc, WALL_TOP_EDGE, Direction.WEST, List.of(horiz, horiz, full, full));
-      expectTiles(mc, WALL_LEFT_EDGE, Direction.WEST, List.of(vert, full, vert, full));
-      expectTiles(mc, L_CORNER, Direction.WEST, List.of(vert, corner, iso, horiz));
-      for (Direction face : Direction.values()) {
-        expectTiles(mc, ISOLATED, face, List.of(iso));
-      }
-
-      // Faces between barriers are culled; faces against air are not.
       for (Direction direction : Direction.values()) {
         if (Block.shouldRenderFace(barrier, barrier, direction)) {
           throw new AssertionError("Face " + direction + " between two barriers should be culled");
@@ -590,67 +466,24 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
           throw new AssertionError("Face " + direction + " against air should render");
         }
       }
-      int quads = emittedTiles(mc, ISOLATED, null).size();
-      if (quads != 6) {
+
+      BlockState state = mc.level.getBlockState(ISOLATED);
+      MutableMesh mesh = Renderer.get().mutableMesh();
+      mc.getModelManager()
+          .getBlockStateModelSet()
+          .get(state)
+          .emitQuads(
+              mesh.emitter(), mc.level, ISOLATED, state, RandomSource.create(42L), d -> false);
+      SpriteFinder finder = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).spriteFinder();
+      Identifier expected = Identifier.withDefaultNamespace("block/barrier");
+      List<Identifier> sprites = new ArrayList<>();
+      mesh.forEach(quad -> sprites.add(finder.find(quad).contents().name()));
+      if (sprites.size() != 6 || sprites.stream().anyMatch(name -> !name.equals(expected))) {
         throw new AssertionError(
-            "Isolated barrier with CTM should emit one whole-tile quad per face, got " + quads);
+            "Isolated barrier should be 6 " + expected + " quads, got " + sprites);
       }
-      LOGGER.info("CTM model: all tile checks passed");
+      LOGGER.info("barrier model: culling and texture checks passed");
     });
-  }
-
-  private static BlockStateModel model(Minecraft mc, BlockState state) {
-    return mc.getModelManager().getBlockStateModelSet().get(state);
-  }
-
-  private static void expectTiles(
-      Minecraft mc, BlockPos pos, Direction face, List<Integer> expected) {
-    List<Integer> actual = emittedTiles(mc, pos, face);
-    if (!actual.equals(expected)) {
-      throw new AssertionError(
-          "CTM tiles at "
-              + pos.toShortString()
-              + " "
-              + face
-              + ": expected TL,TR,BL,BR "
-              + expected
-              + ", got "
-              + actual);
-    }
-  }
-
-  /**
-   * Tile index (0..4) of each emitted quad, or -1 for the plain barrier texture, -2 for anything
-   * else. {@code face == null} emits every face.
-   */
-  private static List<Integer> emittedTiles(Minecraft mc, BlockPos pos, Direction face) {
-    BlockState state = mc.level.getBlockState(pos);
-    if (!state.is(Blocks.BARRIER)) {
-      throw new AssertionError("Expected a barrier at " + pos.toShortString() + ", found " + state);
-    }
-    MutableMesh mesh = Renderer.get().mutableMesh();
-    model(mc, state)
-        .emitQuads(
-            mesh.emitter(),
-            mc.level,
-            pos,
-            state,
-            RandomSource.create(42L),
-            direction -> face != null && direction != face);
-    SpriteFinder finder = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).spriteFinder();
-    List<Integer> tiles = new ArrayList<>();
-    mesh.forEach(quad -> tiles.add(tileIndex(finder.find(quad))));
-    return tiles;
-  }
-
-  private static int tileIndex(TextureAtlasSprite sprite) {
-    Identifier name = sprite.contents().name();
-    for (int i = 0; i < CtmMath.TILE_COUNT; i++) {
-      if (name.equals(BarrierModelPlugin.tileSprite(i))) {
-        return i;
-      }
-    }
-    return name.equals(Identifier.withDefaultNamespace("block/barrier")) ? -1 : -2;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -750,35 +583,6 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
     waitForRefresh(context);
     expectBarrierSectionsShown(context, true, "after B");
     LOGGER.info("03_key_b -> {}", context.takeScreenshot("03_key_b"));
-
-    typeCommand(context, "/visbarrier ct");
-    expectFlag(
-        context,
-        false,
-        () -> VisbarrierConfig.connectedTextures,
-        "/visbarrier ct should turn CTM off");
-    int plain =
-        context.computeOnClient(mc -> {
-          List<Integer> tiles = emittedTiles(mc, ISOLATED, null);
-          if (tiles.stream().anyMatch(tile -> tile != -1)) {
-            throw new AssertionError(
-                "With CTM off the barrier should use the plain texture, got " + tiles);
-          }
-          return tiles.size();
-        });
-    if (plain != 6) {
-      throw new AssertionError(
-          "With CTM off an isolated barrier should emit 6 quads, got " + plain);
-    }
-    waitForRefresh(context);
-    LOGGER.info("04_ctm_off -> {}", context.takeScreenshot("04_ctm_off"));
-    typeCommand(context, "/visbarrier connect");
-    expectFlag(
-        context,
-        true,
-        () -> VisbarrierConfig.connectedTextures,
-        "/visbarrier connect should turn CTM back on");
-    waitForRefresh(context);
 
     typeCommand(context, "/visbarrier n");
     expectFlag(

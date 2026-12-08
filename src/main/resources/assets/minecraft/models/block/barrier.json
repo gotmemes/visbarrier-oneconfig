@@ -2,7 +2,10 @@
   "parent": "minecraft:block/cube_all",
   "ambientocclusion": false,
   "textures": {
-    "all": "minecraft:block/barrier",
+    "all": {
+      "force_translucent": true,
+      "sprite": "minecraft:block/barrier"
+    },
     "particle": "minecraft:item/barrier"
   }
 }

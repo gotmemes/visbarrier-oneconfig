@@ -1,7 +1,6 @@
 {
   "key.visbarrier.toggle": "Toggle Barrier Visibility",
   "message.visbarrier.barriervisibility": "Barrier visibility",
-  "message.visbarrier.connectedtextures": "Connected textures",
   "message.visbarrier.keybindnotifications": "Keybind notifications",
   "message.visbarrier.on": "ON",
   "message.visbarrier.off": "OFF"

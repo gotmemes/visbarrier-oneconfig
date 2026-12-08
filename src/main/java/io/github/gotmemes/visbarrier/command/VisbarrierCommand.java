@@ -8,11 +8,12 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI;
-import org.polyfrost.oneconfig.api.ui.v1.page.ModConfigTarget;
+import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination;
+import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages;
 
 /**
- * {@code /visbarrier} toggles barrier visibility; {@code connect} / {@code ct} and {@code notify} /
- * {@code n} are the 1.8.9 subcommands; {@code config} opens the OneConfig page.
+ * {@code /visbarrier} toggles barrier visibility; {@code notify} / {@code n} is the 1.8.9
+ * subcommand; {@code config} opens the OneConfig page.
  *
  * <p>Requires {@link FabricClientCommandSource#attended()} (26.2+): without it a server could send
  * a clickable chat component that runs {@code /visbarrier} without the user seeing it.
@@ -22,11 +23,6 @@ public final class VisbarrierCommand {
   private VisbarrierCommand() {}
 
   public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-    Command<FabricClientCommandSource> connect =
-        ctx -> {
-          VisbarrierConfig.toggleConnectedTextures();
-          return 1;
-        };
     Command<FabricClientCommandSource> notify =
         ctx -> {
           VisbarrierConfig.toggleKeybindNotifications();
@@ -39,8 +35,6 @@ public final class VisbarrierCommand {
               VisbarrierState.toggle(false);
               return 1;
             })
-            .then(ClientCommands.literal("connect").executes(connect))
-            .then(ClientCommands.literal("ct").executes(connect))
             .then(ClientCommands.literal("notify").executes(notify))
             .then(ClientCommands.literal("n").executes(notify))
             .then(
@@ -56,7 +50,9 @@ public final class VisbarrierCommand {
    * would otherwise replace the screen we open.
    */
   private static void openConfig(Minecraft minecraft) {
-    minecraft.schedule(
-        () -> OneConfigUI.open(new ModConfigTarget(VisbarrierConfig.INSTANCE.id, null)));
+    minecraft.schedule(() ->
+        OneConfigUI.open(
+            new OneConfigDestination.ModConfig(
+                OneConfigPages.modConfig(VisbarrierConfig.INSTANCE.id))));
   }
 }

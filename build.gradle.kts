@@ -48,6 +48,7 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.release = javaVersion
     options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:deprecation")
 }
 
 tasks.named<Jar>("sourcesJar") { destinationDirectory = layout.buildDirectory.dir("libs/sources") }

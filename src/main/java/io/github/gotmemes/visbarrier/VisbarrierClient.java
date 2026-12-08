@@ -2,7 +2,6 @@ package io.github.gotmemes.visbarrier;
 
 import io.github.gotmemes.visbarrier.command.VisbarrierCommand;
 import io.github.gotmemes.visbarrier.config.VisbarrierConfig;
-import io.github.gotmemes.visbarrier.ctm.BarrierModelPlugin;
 import io.github.gotmemes.visbarrier.render.BarrierRefresher;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -12,9 +11,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Client entrypoint. Barrier rendering is {@link
- * io.github.gotmemes.visbarrier.mixin.BarrierBlockMixin} (render shape and face culling) plus the
- * CTM model ({@link BarrierModelPlugin}); toggling re-meshes only the barrier sections ({@link
- * BarrierRefresher}).
+ * io.github.gotmemes.visbarrier.mixin.BarrierBlockMixin} (render shape and face culling); connected
+ * textures come from Continuity reading {@code assets/minecraft/optifine/ctm/barrier}. Toggling
+ * re-meshes only the barrier sections ({@link BarrierRefresher}).
  */
 public final class VisbarrierClient implements ClientModInitializer {
   public static final String MOD_ID = "visbarrier";
@@ -27,14 +26,11 @@ public final class VisbarrierClient implements ClientModInitializer {
     // first frame, and the keybind is live in the title screen's first world.
     VisbarrierConfig.INSTANCE.preload();
 
-    BarrierModelPlugin.register();
     ClientTickEvents.END_CLIENT_TICK.register(BarrierRefresher::tick);
     ClientCommandRegistrationCallback.EVENT.register(
         (dispatcher, context) -> VisbarrierCommand.register(dispatcher));
 
     LOGGER.info(
-        "Visbarrier initialised (connectedTextures={}, keybindNotifications={})",
-        VisbarrierConfig.connectedTextures,
-        VisbarrierConfig.keybindNotifications);
+        "Visbarrier initialised (keybindNotifications={})", VisbarrierConfig.keybindNotifications);
   }
 }
