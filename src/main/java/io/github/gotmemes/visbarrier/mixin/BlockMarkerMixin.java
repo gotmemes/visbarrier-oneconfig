@@ -1,6 +1,7 @@
 package io.github.gotmemes.visbarrier.mixin;
 
 import io.github.gotmemes.visbarrier.VisbarrierState;
+import io.github.gotmemes.visbarrier.config.VisbarrierConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.BlockMarker;
 import net.minecraft.client.particle.SingleQuadParticle;
@@ -38,7 +39,9 @@ public abstract class BlockMarkerMixin extends SingleQuadParticle {
   /** BlockMarker does not declare tick(), so this is added to it as an override. */
   @Override
   public void tick() {
-    if (this.visbarrier$barrierMarker && VisbarrierState.barriersVisible()) {
+    if (this.visbarrier$barrierMarker
+        && VisbarrierConfig.hideParticles
+        && VisbarrierState.barriersVisible()) {
       this.remove();
       return;
     }

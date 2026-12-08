@@ -1,6 +1,7 @@
 package io.github.gotmemes.visbarrier.mixin;
 
 import io.github.gotmemes.visbarrier.VisbarrierState;
+import io.github.gotmemes.visbarrier.config.VisbarrierConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +20,9 @@ public abstract class ClientLevelMixin {
 
   @Inject(method = "getMarkerParticleTarget", at = @At("RETURN"), cancellable = true)
   private void visbarrier$noBarrierMarkersWhileVisible(CallbackInfoReturnable<Block> cir) {
-    if (VisbarrierState.barriersVisible() && cir.getReturnValue() == Blocks.BARRIER) {
+    if (VisbarrierConfig.hideParticles
+        && VisbarrierState.barriersVisible()
+        && cir.getReturnValue() == Blocks.BARRIER) {
       cir.setReturnValue(null);
     }
   }

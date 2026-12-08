@@ -10,16 +10,18 @@ Recommended: [Continuity](https://modrinth.com/mod/continuity), for connected te
 
 ## Features
 
-- **Keybind toggle:** press `B` to show or hide every barrier in render distance. Rebind it in
+- **Keybind toggle:** press `` ` `` (grave) to show or hide every barrier in render distance. Rebind it in
   OneConfig → Visbarrier. Barriers always start hidden when you launch the game.
 - **Connected textures:** with Continuity installed, adjacent barriers join into one bordered
   shape. Without it, each barrier shows its own border.
 - **No world reload:** toggling re-meshes only the chunk sections that contain barriers, nearest
   first. The rest of the world never blinks or fades back in.
-- **Toggle notification:** `[Visbarrier] Barrier visibility: ON/OFF` above the hotbar, which you
+- **Toggle notification:** `[Visbarrier] Barrier Visibility: ON/OFF` above the hotbar, which you
   can turn off.
 - **Clean view:** barrier marker particles (creative, holding a barrier) are hidden while barriers
-  are visible.
+  are visible. Turn off "Hide Barrier Particles" to keep them.
+- **Master toggle:** switching Visbarrier off in OneConfig hides barriers and disables the key and
+  `/visbarrier`.
 
 ## Commands
 

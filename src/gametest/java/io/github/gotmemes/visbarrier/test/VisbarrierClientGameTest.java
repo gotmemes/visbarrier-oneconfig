@@ -49,7 +49,8 @@ import org.slf4j.LoggerFactory;
  *       ever drops back to UNCOMPILED (a hole), and every other section keeps its mesh object.
  *   <li>Shown barriers use the bundled bordered texture, and faces between barriers are culled.
  *       Connected textures come from Continuity, which the test does not load.
- *   <li>Key B, {@code /visbarrier}, {@code n} and {@code config} work, and holding a barrier in
+ *   <li>The grave key, {@code /visbarrier}, {@code n} and {@code config} work, the master toggle
+ *       hides barriers and blocks both toggles, and (unless switched off) holding a barrier in
  *       creative spawns no marker particles while barriers are visible.
  * </ul>
  *
@@ -125,6 +126,7 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
 
       checkMarkerParticles(singleplayer, context);
       checkKeybindAndCommands(context);
+      checkMasterToggle(context);
       checkLargeStructure(singleplayer, context);
     }
   }
@@ -522,10 +524,26 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
         markersVisible,
         context.takeScreenshot("07_markers_visible"));
 
+    setProperty(context, "hideParticles", false);
+    context.waitTicks(30);
+    Block optedOut =
+        context.computeOnClient(
+            mc -> ((ClientLevelInvoker) mc.level).visbarrierTest$getMarkerParticleTarget());
+    int markersOptedOut = context.computeOnClient(VisbarrierClientGameTest::countMarkers);
+    setProperty(context, "hideParticles", true);
+
     context.runOnClient(mc -> VisbarrierState.setVisible(false));
     singleplayer
         .getServer()
         .runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+    if (optedOut != Blocks.BARRIER || markersOptedOut == 0) {
+      throw new AssertionError(
+          "With Hide Barrier Particles off, markers should spawn while visible, got target "
+              + optedOut
+              + " and "
+              + markersOptedOut
+              + " markers");
+    }
     LOGGER.info("marker particle target: hidden={}, visible={}", hidden, visible);
     if (hidden != Blocks.BARRIER) {
       throw new AssertionError(
@@ -574,15 +592,15 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
     context.waitTicks(2);
 
     int key = context.computeOnClient(mc -> VisbarrierConfig.toggleKey.getKeyCodes()[0]);
-    if (key != InputConstants.KEY_B) {
-      throw new AssertionError("Default toggle key should be B (scancode 5), was " + key);
+    if (key != InputConstants.KEY_GRAVE) {
+      throw new AssertionError("Default toggle key should be grave, was " + key);
     }
     context.getInput().holdKeyFor(key, 3);
     context.waitTicks(2);
-    expectVisible(context, true, "B should show barriers");
+    expectVisible(context, true, "The grave key should show barriers");
     waitForRefresh(context);
-    expectBarrierSectionsShown(context, true, "after B");
-    LOGGER.info("03_key_b -> {}", context.takeScreenshot("03_key_b"));
+    expectBarrierSectionsShown(context, true, "after the grave key");
+    LOGGER.info("03_key_grave -> {}", context.takeScreenshot("03_key_grave"));
 
     typeCommand(context, "/visbarrier n");
     expectFlag(
@@ -614,6 +632,41 @@ public final class VisbarrierClientGameTest implements FabricClientGameTest {
     }
     context.runOnClient(mc -> mc.gui.setScreen(null));
     context.waitTicks(2);
+  }
+
+  /**
+   * Turning the master toggle off hides shown barriers through its config callback, and the key and
+   * {@code /visbarrier} do nothing until it is back on.
+   */
+  private static void checkMasterToggle(ClientGameTestContext context) {
+    int key = context.computeOnClient(mc -> VisbarrierConfig.toggleKey.getKeyCodes()[0]);
+    context.getInput().holdKeyFor(key, 3);
+    context.waitTicks(2);
+    expectVisible(context, true, "The key should show barriers before the master toggle test");
+    waitForRefresh(context);
+
+    setProperty(context, "enabled", false);
+    expectVisible(context, false, "Turning Visbarrier off should hide shown barriers");
+    waitForRefresh(context);
+    expectBarrierSectionsShown(context, false, "after turning Visbarrier off");
+
+    context.getInput().holdKeyFor(key, 3);
+    context.waitTicks(2);
+    expectVisible(context, false, "The key should do nothing while Visbarrier is off");
+    typeCommand(context, "/visbarrier");
+    expectVisible(context, false, "/visbarrier should do nothing while Visbarrier is off");
+
+    setProperty(context, "enabled", true);
+    typeCommand(context, "/visbarrier");
+    expectVisible(context, true, "/visbarrier should work again once Visbarrier is back on");
+    typeCommand(context, "/visbarrier");
+    expectVisible(context, false, "/visbarrier should hide barriers again");
+    waitForRefresh(context);
+  }
+
+  /** Sets a config option through its property, as the GUI does, so callbacks run. */
+  private static void setProperty(ClientGameTestContext context, String id, boolean value) {
+    context.runOnClient(mc -> VisbarrierConfig.INSTANCE.getTree().getProp(id).setAs(value));
   }
 
   private static void waitForRefresh(ClientGameTestContext context) {

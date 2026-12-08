@@ -24,6 +24,9 @@ public final class VisbarrierState {
    * the "Keybind Notifications" switch; from the command it always shows.
    */
   public static void toggle(boolean fromKey) {
+    if (!VisbarrierConfig.enabled) {
+      return;
+    }
     setVisible(!barriersVisible);
     if (!fromKey || VisbarrierConfig.keybindNotifications) {
       Messages.toggled(Messages.BARRIER_VISIBILITY, barriersVisible);
